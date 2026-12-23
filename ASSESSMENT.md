@@ -1,19 +1,34 @@
 # Internship Assessment Evidence
 
-## Code0 requirement
+## CodeZero activity requirement
 
-The project brief specifies **3–5 documented Code0 activities**. The user reports completing the three reviews below in Code0 on 2026-12-23. The final audit did not recover native CodeZero transcripts, screenshots, or platform exports for those activities. The workspace assistant transcript is not CodeZero evidence and is not cited here.
+The project brief requires 3–5 documented CodeZero activities. The user confirms that the three reviews below were performed in CodeZero with GitHub Copilot on **2026-12-23**. Their review outputs are present earlier in this CodeZero conversation. No stable native session IDs, export references, or CodeZero screenshots were surfaced during this documentation pass, so none are claimed here.
 
-## Evidence log
+The CodeZero work list returned no work items; this is not a session-history listing. CodeZero Help identifies the **Earlier** session rail as the place to reopen prior chats, but that UI was not available to inspect through the tools used here. The `docs/code0-evidence/screenshots/` directory contains only `.gitkeep`.
 
-Complete 3–5 entries only for activities you actually performed using Code0. Keep dates and descriptions accurate and attach genuine evidence references supplied by the assessment platform.
+## Activity 1 — Backend Code Review
 
-| # | Date | Activity (user-reported) | Evidence reference |
-| --- | --- | --- | --- |
-| 1 | 2026-12-23 | Backend Code Review: reviewed `taskController.js` for ObjectId validation, date validation, schema constraints, error handling and pagination. | Native CodeZero evidence not recovered; activity is user-reported only. |
-| 2 | 2026-12-23 | Frontend API and Form Review: reviewed `tasks.js` and `TaskFormModal.jsx` for API errors, form validation, loading states, duplicate submissions and date handling. | Native CodeZero evidence not recovered; activity is user-reported only. |
-| 3 | 2026-12-23 | Backend Test Coverage Review: reviewed `tasks.test.js`, `taskController.js` and `errorHandler.js` for test coverage, edge cases, mock quality and error handling. | Native CodeZero evidence not recovered; activity is user-reported only. |
-| 4 (optional) |  |  |  |
-| 5 (optional) |  |  |  |
+- **Date / tool:** 2026-12-23, CodeZero with GitHub Copilot (user-confirmed).
+- **Scope:** `backend/controllers/taskController.js`, `backend/models/Task.js`, `backend/routes/taskRoutes.js`, `backend/middleware/errorHandler.js`, and `backend/server.js`.
+- **Key findings:** No authentication or authorization protects the task routes if the API is network-accessible; task listing is unbounded and lacks pagination/index support; `PUT` accepts partial updates; JavaScript date parsing accepts some impossible calendar dates. The review also acknowledged the clear MVC separation, input allowlist and field validation, ObjectId checks, centralized error handling, and startup-after-database-connect behavior.
+- **Evidence reference:** Activity 1 review output in the current CodeZero conversation. No stable native session ID, export, or screenshot reference recovered.
 
-The installed CodeZero extension had a local metadata record titled "New session", but it contained no review transcript or activity details. This record does not verify the three activities. Attach genuine CodeZero evidence if it becomes available; do not treat work performed in another tool or by an assistant as Code0 activity. Do not add credentials, private database URIs, or personal assessment data to a public repository.
+## Activity 2 — Frontend API and Form Review
+
+- **Date / tool:** 2026-12-23, CodeZero with GitHub Copilot (user-confirmed).
+- **Scope:** `frontend/src/api/tasks.js`, `frontend/src/components/TaskFormModal.jsx`, `frontend/src/App.jsx`, `frontend/src/components/TaskList.jsx`, and `frontend/src/utils/taskDates.js`.
+- **Key findings:** The dialog lacks keyboard focus containment/restoration; malformed list responses can be shown as an empty list; concurrent deletes are tracked with one ID; form fields stay editable during a save; network error guidance hardcodes localhost despite a configurable API URL; impossible date-only values are normalized. The review also acknowledged Axios configuration, API error mapping, form constraints, loading/error states, and local-calendar date handling.
+- **Evidence reference:** Activity 2 review output in the current CodeZero conversation. No stable native session ID, export, or screenshot reference recovered.
+
+## Activity 3 — Backend Test Coverage Review
+
+- **Date / tool:** 2026-12-23, CodeZero with GitHub Copilot (user-confirmed).
+- **Scope:** `backend/test/tasks.test.js`, `backend/controllers/taskController.js`, `backend/middleware/errorHandler.js`, `backend/server.js`, and `backend/package.json`.
+- **Key findings:** Tests mock every Task model method, so actual Mongoose validation and database behavior are not exercised; validation and ObjectId negative cases are narrow; some error-handler branches are untested; and the CORS test assumes the default origin configuration. The review acknowledged isolated HTTP-level testing, coverage of common CRUD/status/error paths, and sanitization of unexpected 500 errors. **The test suite was not executed** as part of this review.
+- **Evidence reference:** Activity 3 review output in the current CodeZero conversation. No stable native session ID, export, or screenshot reference recovered.
+
+## Evidence retrieval status
+
+The CodeZero tools available during this pass did not expose prior chat transcripts, native session IDs, transcript export, or screenshot capture. The supported Help identifies the **Earlier** session rail as the UI location for prior chats, but that UI could not be operated through the available tools. The work-list query returned no work items; it is not a session-history result.
+
+No evidence files were created. These requested screenshot paths are unavailable: `docs/code0-evidence/activity-1-backend-review.png`, `docs/code0-evidence/activity-2-frontend-review.png`, and `docs/code0-evidence/activity-3-test-coverage-review.png`. The evidence `screenshots/` directory contains only `.gitkeep`. The review outputs remain visible in this conversation but no export or stable native reference was recovered. Existing blocker records and application screenshots are not substitutes.
