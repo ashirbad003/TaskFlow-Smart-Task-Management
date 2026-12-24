@@ -1,5 +1,3 @@
-import { BarChart3, CheckCircle2 } from 'lucide-react'
-
 export default function DashboardInsights({ stats, loading, error }) {
   const total = stats?.total || 0
   const completed = stats?.completed || 0
@@ -7,70 +5,76 @@ export default function DashboardInsights({ stats, loading, error }) {
   const pending = stats?.pending || 0
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0
 
+  const radius = 38
+  const circumference = 2 * Math.PI * radius
+  const dashOffset = loading || error
+    ? circumference
+    : circumference - (completionRate / 100) * circumference
+
   const highCount = stats?.highPriority || 0
   const mediumCount = stats?.mediumPriority || 0
   const lowCount = stats?.lowPriority || 0
-
-  const priorityRows = [
-    { label: 'High priority', count: highCount, tone: 'high' },
-    { label: 'Medium priority', count: mediumCount, tone: 'medium' },
-    { label: 'Low priority', count: lowCount, tone: 'low' },
-  ]
+  const maxPriority = Math.max(highCount, mediumCount, lowCount, 1)
 
   return (
-    <section className="insights-grid" aria-label="Task analytics">
-      <article className="insight-card">
-        <div className="insight-header">
-          <div className="insight-title-group">
-            <span className="insight-icon insight-icon-emerald"><CheckCircle2 size={17} /></span>
-            <div>
-              <h3>Task completion overview</h3>
-              <p>Overall progress across your workspace</p>
-            </div>
+    <article className="overview-card" aria-label="Task overview">
+      <div className="overview-card-head">
+        <h3>Task Overview</h3>
+        <span className="overview-pill">{loading || error ? '—' : `${completed} of ${total} tasks`}</span>
+      </div>
+
+      <div className="overview-card-body">
+        <div className="ring-wrap">
+          <svg className="progress-ring" viewBox="0 0 96 96" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#6366F1" />
+                <stop offset="100%" stopColor="#06B6D4" />
+              </linearGradient>
+            </defs>
+            <circle className="ring-track" cx="48" cy="48" r={radius} strokeWidth="9" fill="none" />
+            <circle
+              className="ring-fill"
+              cx="48"
+              cy="48"
+              r={radius}
+              strokeWidth="9"
+              fill="none"
+              stroke="url(#ringGrad)"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              strokeLinecap="round"
+              transform="rotate(-90 48 48)"
+            />
+          </svg>
+          <div className="ring-center">
+            <strong>{loading || error ? '—' : `${completionRate}%`}</strong>
           </div>
-          <strong className="insight-metric">{loading || error ? '—' : `${completionRate}%`}</strong>
+          <span className="ring-caption">Completed</span>
         </div>
 
-        <div className="progress-track" role="progressbar" aria-valuenow={completionRate} aria-valuemin={0} aria-valuemax={100} aria-label="Task completion percentage">
-          <div className="progress-fill" style={{ width: `${loading || error ? 0 : completionRate}%` }} />
-        </div>
-
-        <div className="insight-breakdown">
-          <span><i className="dot dot-emerald" />Completed: <strong>{loading || error ? '—' : completed}</strong></span>
-          <span><i className="dot dot-blue" />In Progress: <strong>{loading || error ? '—' : inProgress}</strong></span>
-          <span><i className="dot dot-amber" />Pending: <strong>{loading || error ? '—' : pending}</strong></span>
-        </div>
-      </article>
-
-      <article className="insight-card">
-        <div className="insight-header">
-          <div className="insight-title-group">
-            <span className="insight-icon insight-icon-indigo"><BarChart3 size={17} /></span>
-            <div>
-              <h3>Priority overview</h3>
-              <p>Distribution by urgency level</p>
-            </div>
-          </div>
-          <strong className="insight-metric">{loading || error ? '—' : total}</strong>
-        </div>
-
-        <div className="priority-bars">
-          {priorityRows.map(({ label, count, tone }) => {
-            const pct = total > 0 ? Math.round((count / total) * 100) : 0
-            return (
-              <div className="priority-bar-row" key={label}>
-                <div className="priority-bar-meta">
+        <div className="overview-chart-col">
+          <div className="mini-chart-bars" aria-label="Priority breakdown">
+            {[
+              { label: 'High', count: highCount, cls: 'bar-high' },
+              { label: 'Med', count: mediumCount, cls: 'bar-med' },
+              { label: 'Low', count: lowCount, cls: 'bar-low' },
+              { label: 'Prog', count: inProgress, cls: 'bar-prog' },
+              { label: 'Pend', count: pending, cls: 'bar-pend' },
+            ].map(({ label, count, cls }) => {
+              const heightPct = total > 0 ? Math.max(Math.round((count / maxPriority) * 100), 12) : 12
+              return (
+                <div className="mini-bar-item" key={label} title={`${label}: ${count}`}>
+                  <div className="mini-bar-track">
+                    <div className={`mini-bar-fill ${cls}`} style={{ height: `${loading || error ? 12 : heightPct}%` }} />
+                  </div>
                   <span>{label}</span>
-                  <span>{loading || error ? '—' : `${count} (${pct}%)`}</span>
                 </div>
-                <div className="priority-track">
-                  <div className={`priority-fill priority-fill-${tone}`} style={{ width: `${loading || error ? 0 : pct}%` }} />
-                </div>
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
-      </article>
-    </section>
+      </div>
+    </article>
   )
 }

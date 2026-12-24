@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, Check, LogOut, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, LogOut, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { authApi, tasksApi } from './api/tasks'
 import Sidebar from './components/Sidebar'
@@ -9,9 +9,27 @@ import TaskFormModal from './components/TaskFormModal'
 import TaskList from './components/TaskList'
 import Footer from './components/Footer'
 import AuthForm from './components/AuthForm'
+import ThemeToggle from './components/ThemeToggle'
+import {
+  AstronautIllustration,
+  MountainIllustration,
+  PlanetIllustration,
+  TargetIllustration,
+} from './components/Illustrations'
 import './App.css'
 
-function Workspace({ user, onLogout, onUnauthenticated }) {
+function getInitialTheme() {
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  try {
+    const savedTheme = window.localStorage.getItem('taskflow-theme')
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
+  } catch {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : systemTheme
+  }
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : systemTheme
+}
+
+function Workspace({ user, onLogout, onUnauthenticated, theme, onToggleTheme }) {
   const location = useLocation()
   const tasksPage = location.pathname === '/tasks'
   const [tasks, setTasks] = useState([])
@@ -87,8 +105,6 @@ function Workspace({ user, onLogout, onUnauthenticated }) {
   const hasFilters = Boolean(search.trim() || statusFilter !== 'All statuses' || priorityFilter !== 'All priorities')
   const visibleTasks = tasksPage ? tasks : tasks.slice(0, 5)
   const today = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())
-  const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   const saveTask = async (values) => {
     if (!editor) return
@@ -151,14 +167,21 @@ function Workspace({ user, onLogout, onUnauthenticated }) {
     }
   }
 
+  const displayName = user?.email ? user.email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) : 'there'
+
   return (
     <div className="app-shell">
+      <div className="workspace-atmosphere" aria-hidden="true">
+        <span className="ambient-shape ambient-shape-one" />
+        <span className="ambient-shape ambient-shape-two" />
+        <span className="ambient-shape ambient-shape-three" />
+      </div>
       <Sidebar user={user} onLogout={onLogout} />
       <main className="main-shell">
         <header className="topbar">
           <div className="topbar-context">
-            <span className="topbar-kicker">MY WORKSPACE</span>
-            <span className="topbar-date">{today}</span>
+            <span className="topbar-kicker"><span className="topbar-live-dot" />MY WORKSPACE</span>
+            <span className="topbar-date"><CalendarDays size={15} aria-hidden="true" />{today}</span>
           </div>
           <div className="topbar-actions">
             <label className="search-box">
@@ -166,9 +189,14 @@ function Workspace({ user, onLogout, onUnauthenticated }) {
               <input aria-label="Search tasks" placeholder="Search tasks" value={search} onChange={(event) => updateTaskQuery(() => setSearch(event.target.value))} />
               {search && <button className="search-clear" type="button" onClick={() => updateTaskQuery(() => setSearch(''))} aria-label="Clear search"><X size={15} /></button>}
             </label>
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <button className="primary-button topbar-add" type="button" onClick={() => setEditor({ task: null })} aria-label="New task">
               <Plus size={17} strokeWidth={2.2} /><span>New task</span>
             </button>
+            <div className="account-chip" title={user.email}>
+              <span className="account-avatar" aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
+              <span className="account-email">{user.email}</span>
+            </div>
             <button className="secondary-button signout-button" type="button" onClick={onLogout} aria-label={`Sign out ${user.email}`} title="Sign out">
               <LogOut size={16} /><span>Sign out</span>
             </button>
@@ -185,20 +213,38 @@ function Workspace({ user, onLogout, onUnauthenticated }) {
           )}
 
           <section className="welcome-row">
-            <div>
-              <span className="eyebrow">{tasksPage ? 'TASK MANAGEMENT' : `${greeting.toUpperCase()}`}</span>
+            <div className="welcome-copy">
+              <span className="eyebrow">{tasksPage ? 'YOUR TASK LIBRARY' : `WELCOME BACK, ${displayName.toUpperCase()}`}</span>
               <h1>{tasksPage ? 'All tasks' : 'Workspace overview'}</h1>
-              <p>{tasksPage ? 'Search, filter, and manage every task in your workspace.' : 'Track progress, priorities, and upcoming deadlines at a glance.'}</p>
+              <p>{tasksPage ? 'Search, filter, and manage every task in your workspace.' : (theme === 'dark' ? 'Let’s achieve more together.' : 'Let’s get more things done today.')}</p>
             </div>
-            {!tasksPage && <div className="live-indicator"><span className="live-dot" aria-hidden="true" />Live MongoDB Sync</div>}
+            {!tasksPage && (
+              <div className="welcome-hero-art">
+                {theme === 'dark' ? <PlanetIllustration /> : <AstronautIllustration />}
+              </div>
+            )}
           </section>
 
           {!tasksPage && (
             <>
               <StatsGrid stats={summary} loading={loading} error={summaryError} />
-              <DashboardInsights stats={summary} loading={loading} error={summaryError} />
+              <section className="productivity-banner" aria-label="Productivity highlight">
+                <div className="banner-copy">
+                  <h2>{theme === 'dark' ? 'Dream Big, Plan Better!' : 'Stay Productive!'}</h2>
+                  <p>{theme === 'dark' ? 'Your productivity journey continues..' : 'You’re doing great! Keep going!'}</p>
+                </div>
+                <div className="banner-art">
+                  {theme === 'dark' ? <MountainIllustration /> : <TargetIllustration />}
+                </div>
+                <Link className="banner-cta" to="/tasks">
+                  View Insights <ArrowRight size={15} />
+                </Link>
+              </section>
             </>
           )}
+
+          <div className={!tasksPage ? 'dashboard-lower-grid' : undefined}>
+            {!tasksPage && <DashboardInsights stats={summary} loading={loading} error={summaryError} />}
 
           <section className="tasks-section" aria-labelledby="tasks-heading">
             <div className="section-heading">
@@ -258,6 +304,7 @@ function Workspace({ user, onLogout, onUnauthenticated }) {
               emptyMessage={hasFilters ? 'Try adjusting your search or filters.' : 'Add a task to give your next good idea a place to land.'}
             />
           </section>
+          </div>
         </div>
         <Footer />
       </main>
@@ -270,10 +317,26 @@ function App() {
   const [user, setUser] = useState(null)
   const [authStatus, setAuthStatus] = useState('loading')
   const [authError, setAuthError] = useState('')
+  const [theme, setTheme] = useState(getInitialTheme)
+  const toggleTheme = useCallback(() => {
+    setTheme((currentTheme) => currentTheme === 'dark' ? 'light' : 'dark')
+  }, [])
   const handleUnauthenticated = useCallback(() => {
     setUser(null)
     setAuthStatus('unauthenticated')
   }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    const themeColor = document.querySelector('meta[name="theme-color"]')
+    if (themeColor) themeColor.content = theme === 'dark' ? '#10131d' : '#f4f5f8'
+    try {
+      window.localStorage.setItem('taskflow-theme', theme)
+    } catch {
+      return
+    }
+  }, [theme])
 
   useEffect(() => {
     let active = true
@@ -318,12 +381,22 @@ function App() {
   }
 
   if (authStatus === 'loading') {
-    return <main className="auth-page" role="status">Checking your session…</main>
+    return (
+      <main className="auth-page auth-state-page">
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        <div className="auth-loading-panel" role="status">
+          <span className="loading-orbit" aria-hidden="true" />
+          <span>Checking your session…</span>
+        </div>
+      </main>
+    )
   }
   if (authStatus === 'error') {
     return (
-      <main className="auth-page">
-        <section className="auth-card" role="alert">
+      <main className="auth-page auth-state-page">
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        <section className="auth-card auth-error-card" role="alert">
+          <span className="eyebrow">CONNECTION ISSUE</span>
           <h1>TaskFlow is unavailable</h1>
           <p className="form-error">{authError}</p>
           <button className="secondary-button" type="button" onClick={() => window.location.reload()}>Try again</button>
@@ -332,7 +405,7 @@ function App() {
     )
   }
   if (!user) {
-    return <AuthForm onAuthenticated={(authenticatedUser) => {
+    return <AuthForm theme={theme} onToggleTheme={toggleTheme} onAuthenticated={(authenticatedUser) => {
       setUser(authenticatedUser)
       setAuthStatus('authenticated')
       setAuthError('')
@@ -341,8 +414,8 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<Workspace user={user} onLogout={handleLogout} onUnauthenticated={handleUnauthenticated} />} />
-      <Route path="/tasks" element={<Workspace user={user} onLogout={handleLogout} onUnauthenticated={handleUnauthenticated} />} />
+      <Route path="/" element={<Workspace user={user} onLogout={handleLogout} onUnauthenticated={handleUnauthenticated} theme={theme} onToggleTheme={toggleTheme} />} />
+      <Route path="/tasks" element={<Workspace user={user} onLogout={handleLogout} onUnauthenticated={handleUnauthenticated} theme={theme} onToggleTheme={toggleTheme} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

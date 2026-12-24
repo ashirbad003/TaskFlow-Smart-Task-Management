@@ -52,12 +52,12 @@ const makeRedisLimiters = (overrides = {}) => createAuthRateLimiters({
 });
 
 const deleteTestKeys = async () => {
-    let cursor = 0;
+    let cursor = "0";
     do {
         const result = await redisClient.scan(cursor, { MATCH: `${namespace}:*`, COUNT: 100 });
-        cursor = result.cursor;
+        cursor = String(result.cursor);
         if (result.keys.length) await redisClient.del(result.keys);
-    } while (cursor !== 0);
+    } while (cursor !== "0");
 };
 
 describe("Redis-backed authentication rate limiting", { skip: !redisUrl && "REDIS_TEST_URL is not configured; real Redis integration was not run." }, () => {
@@ -94,8 +94,10 @@ describe("Redis-backed authentication rate limiting", { skip: !redisUrl && "REDI
     });
 
     test("normalized account keys are hashed and expire with their configured window", async () => {
+        const normalizedPrefix = `${namespace}:normalized`;
         const limiters = makeRedisLimiters({
-            windowOverrides: { loginIp: 100, loginAccount: 100 }
+            keyPrefix: normalizedPrefix,
+            windowOverrides: { loginIp: 500, loginAccount: 500 }
         });
         const app = await startApp(createTestApp(limiters));
         try {
@@ -107,18 +109,18 @@ describe("Redis-backed authentication rate limiting", { skip: !redisUrl && "REDI
                 }, `198.51.100.${attempt + 1}`);
             }
             assert.equal(lastResponse.status, 429);
-            let cursor = 0;
+            let cursor = "0";
             const keys = [];
             do {
-                const result = await redisClient.scan(cursor, { MATCH: `${namespace}:login:account:*`, COUNT: 100 });
-                cursor = result.cursor;
+                const result = await redisClient.scan(cursor, { MATCH: `${normalizedPrefix}:login:account:*`, COUNT: 100 });
+                cursor = String(result.cursor);
                 keys.push(...result.keys);
-            } while (cursor !== 0);
+            } while (cursor !== "0");
             assert.equal(keys.length, 1);
             assert.equal(keys.some((key) => key.includes("account@example.com")), false);
-            assert.match(keys[0], new RegExp(`${namespace}:login:account:[a-f0-9]{64}$`));
+            assert.match(keys[0], new RegExp(`${normalizedPrefix}:login:account:[a-f0-9]{64}$`));
 
-            await new Promise((resolve) => setTimeout(resolve, 125));
+            await new Promise((resolve) => setTimeout(resolve, 550));
             const afterExpiry = await post(app.url, "/login", {
                 email: "ACCOUNT@example.com",
                 password: "not-used"

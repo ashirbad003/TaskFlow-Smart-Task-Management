@@ -189,6 +189,38 @@ test('logs in, restores the session, and logs out', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
 })
 
+test('follows the system theme and persists an explicit theme choice', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await installApi(page)
+  await page.goto('/')
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  const darkLoginA11y = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
+  expect(darkLoginA11y.violations).toEqual([])
+
+  await page.getByRole('button', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('taskflow-theme'))).toBe('light')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+
+  await page.getByLabel('Email address').fill('tester@example.com')
+  await page.getByLabel('Password').fill('a-test-password-longer-than-12')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible()
+  await page.getByRole('button', { name: 'Light' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  const darkDashboardA11y = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
+  expect(darkDashboardA11y.violations).toEqual([])
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible()
+})
+
 test('keeps the task workspace usable at supported viewport widths', async ({ page }) => {
   await installApi(page)
   await page.goto('/')

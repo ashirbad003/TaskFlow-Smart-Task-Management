@@ -31,13 +31,7 @@ const createAuthRateLimiters = ({
             ? new MemoryStore()
             : new RedisStore({
                 prefix,
-                sendCommand: async (...args) => {
-                    try {
-                        return await redisClient.sendCommand(args);
-                    } catch {
-                        throw new Error("Rate-limit Redis command failed.");
-                    }
-                }
+                sendCommand: (...args) => redisClient.sendCommand(args)
             });
         stores.push(store);
         return store;

@@ -1,17 +1,15 @@
-import { CalendarDays, CircleAlert, Inbox, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { CalendarDays, Check, CircleAlert, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { formatDueDate, isTaskOverdue } from '../utils/taskDates'
+import { EmptyAstronautIllustration } from './Illustrations'
 
 function LoadingRows() {
   return (
-    <div className="loading-rows" aria-label="Loading tasks" role="status">
-      {[0, 1, 2, 3].map((row) => (
-        <div className="loading-row" key={row}>
-          <span className="skeleton skeleton-title" />
-          <span className="skeleton skeleton-short" />
-          <span className="skeleton skeleton-medium" />
-          <span className="skeleton skeleton-short" />
-        </div>
-      ))}
+    <div className="smart-loading" aria-label="Loading tasks" role="status">
+      <div className="spinner-3d-wrap" aria-hidden="true">
+        <div className="spinner-3d-ring" />
+        <div className="spinner-3d-core"><Check size={22} strokeWidth={3} /></div>
+      </div>
+      <p className="smart-loading-text">Loading your tasks...</p>
     </div>
   )
 }
@@ -75,9 +73,10 @@ export default function TaskList({
 
   if (tasks.length === 0) {
     return (
-      <div className="list-state list-empty">
-        <span className="state-icon"><Inbox size={21} /></span>
-        <div><strong>{emptyTitle}</strong><p>{emptyMessage}</p></div>
+      <div className="list-state list-empty-3d">
+        <EmptyAstronautIllustration />
+        <strong>{emptyTitle}</strong>
+        <p>{emptyMessage}</p>
       </div>
     )
   }

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { authApi } from '../api/tasks'
+import ThemeToggle from './ThemeToggle'
 
-export default function AuthForm({ onAuthenticated }) {
+export default function AuthForm({ onAuthenticated, theme, onToggleTheme }) {
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,12 +29,19 @@ export default function AuthForm({ onAuthenticated }) {
 
   return (
     <main className="auth-page">
+      <div className="auth-atmosphere" aria-hidden="true">
+        <span className="auth-orb auth-orb-one" />
+        <span className="auth-orb auth-orb-two" />
+        <span className="auth-orb auth-orb-three" />
+        <span className="auth-grid-glow" />
+      </div>
+      <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-brand" aria-label="TaskFlow">
           <span className="brand-mark"><Check size={19} strokeWidth={3} /></span>
           <span>taskflow<span className="brand-period">.</span></span>
         </div>
-        <span className="eyebrow">PERSONAL WORKSPACE</span>
+        <span className="eyebrow auth-eyebrow">PERSONAL WORKSPACE <span className="auth-eyebrow-dot" /></span>
         <h1 id="auth-title">{registering ? 'Create your account' : 'Welcome back'}</h1>
         <p className="auth-intro">
           {registering ? 'Sign up to keep your tasks private and organized.' : 'Sign in to continue to your private workspace.'}
