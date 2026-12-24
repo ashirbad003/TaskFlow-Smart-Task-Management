@@ -142,9 +142,13 @@ const createApp = ({ sessionStore = new session.MemoryStore(), authLimiters } = 
 
 const app = production ? null : createApp();
 
+const sanitizeStartupError = (message) => String(message || "Unknown error")
+    .replace(/(mongodb(?:\+srv)?|rediss?):\/\/\S+/gi, "[REDACTED_URI]");
+
 const startServer = async () => {
     const port = process.env.PORT || 5000;
     let redisClient;
+    let stage = "Redis connection";
 
     try {
         let authLimiters = authRoutes.defaultLimiters;
@@ -154,24 +158,32 @@ const startServer = async () => {
                 console.error("Authentication rate-limit Redis connection error.");
             });
             await redisClient.connect();
+            stage = "Authentication rate limiter initialization";
             authLimiters = authRoutes.createAuthLimiters({
                 redisClient,
                 keySecret: process.env.RATE_LIMIT_KEY_SECRET
             });
         }
+        stage = "MongoDB connection";
         await connectDB();
+        stage = "MongoDB session store initialization";
         const persistentSessionStore = MongoStore.create({
             mongoUrl: process.env.MONGODB_URI,
             collectionName: "sessions",
             ttl: 60 * 60 * 24 * 7
         });
+        stage = "Express app creation";
         const serverApp = createApp({ sessionStore: persistentSessionStore, authLimiters });
+        stage = "HTTP server startup";
         serverApp.listen(port, () => {
             console.log(`Server running on port ${port}`);
         });
-    } catch {
+    } catch (error) {
         if (redisClient?.isOpen) await redisClient.quit().catch(() => {});
-        console.error("Unable to start TaskFlow API: a required service or security configuration is unavailable.");
+        const codePart = error?.code ? ` [code=${error.code}]` : "";
+        console.error(
+            `Unable to start TaskFlow API during [${stage}]: ${error?.name || "Error"}${codePart}: ${sanitizeStartupError(error?.message)}`
+        );
         process.exitCode = 1;
     }
 };
