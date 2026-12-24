@@ -1,32 +1,93 @@
-# TaskFlow – Smart Task Management
+<div align="center">
 
-TaskFlow is a full-stack MERN (MongoDB, Express, React, Node.js) task management application with session-based authentication, Redis-backed rate limiting, owner-scoped task CRUD, search, filtering, pagination, and a responsive Light/Dark SaaS UI.
+# TaskFlow
 
-- **GitHub Repository**: https://github.com/ashirbad003/TaskFlow-Smart-Task-Management
-- **Live Frontend (Vercel)**: https://task-flow-smart-task-management-chi.vercel.app
-- **Live Backend (Render)**: https://taskflow-backend-sz3e.onrender.com
+### Smart Task Management, Simplified.
 
-## Problem Statement & Solution
+A full-stack MERN task management workspace with session-based authentication, Redis-backed rate limiting, owner-scoped task CRUD, server-side search and pagination, and a responsive Light/Dark SaaS interface.
 
-**Problem**: Teams and individuals need a secure, responsive workspace to track tasks by status, priority, and due date without exposing data across user accounts or suffering from unvalidated inputs.
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=000)](https://react.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-24.19-339933?style=for-the-badge&logo=nodedotjs&logoColor=fff)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-5-000000?style=for-the-badge&logo=express&logoColor=fff)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=for-the-badge&logo=mongodb&logoColor=fff)](https://www.mongodb.com/)
+[![Redis](https://img.shields.io/badge/Redis-Upstash-DC382D?style=for-the-badge&logo=redis&logoColor=fff)](https://redis.io/)
 
-**Solution**: TaskFlow pairs a React 19 + Vite frontend with an Express 5 MVC backend backed by MongoDB Atlas for persistent tasks/sessions and Upstash Redis for atomic authentication rate limiting.
+**[Live Demo](https://task-flow-smart-task-management-chi.vercel.app)** · **[GitHub Repository](https://github.com/ashirbad003/TaskFlow-Smart-Task-Management)** · **[API Docs](API_DOCUMENTATION.md)** · **[Testing Report](TESTING.md)**
+
+</div>
+
+---
+
+## Project Preview
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/dashboard.png" alt="TaskFlow Dashboard" />
+      <br /><sub><b>Dashboard Overview</b> — Metrics, completion ring & recent tasks</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/all-tasks.png" alt="TaskFlow All Tasks" />
+      <br /><sub><b>All Tasks</b> — Owner-scoped task list with status & priority badges</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/create-task-modal.png" alt="TaskFlow Create Task Modal" />
+      <br /><sub><b>Create & Edit Modal</b> — Validated task form with due date</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/search-and-filters.png" alt="TaskFlow Search and Filters" />
+      <br /><sub><b>Search & Filters</b> — Server-side search, status & priority filtering</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## About TaskFlow
+
+- **What it solves**: Replaces scattered to-do lists with a secure, authenticated workspace where every task is validated, scoped to its owner, and tracked by status, priority, and due date.
+- **Why it was built**: To demonstrate production-grade MERN engineering—combining `HttpOnly` session persistence, CSRF protection, Redis rate limiting, and WCAG 2.1 AA accessibility.
+- **Who benefits**: Individual developers, students, and small teams who want a fast, distraction-free task tracker across desktop and mobile.
+
+---
 
 ## Features
 
-- **Authentication & Sessions**: User registration, login, logout, `bcrypt` password hashing, `HttpOnly` session cookies stored in MongoDB, and CSRF + trusted-origin protection.
-- **Task CRUD**: Create, read, update, and delete owner-scoped tasks with `title`, `description`, `status` (`Pending`, `In Progress`, `Completed`), `priority` (`Low`, `Medium`, `High`), and `dueDate`.
-- **Search, Filter & Pagination**: Server-side search, status/priority filtering, and bounded pagination (`Load more tasks`), plus overdue task detection.
-- **Dashboard & Analytics**: Animated summary cards, completion ring, priority breakdown chart, and productivity banner.
-- **Light & Dark Mode**: Dedicated Light (soft lavender) and Dark (deep navy/neon) themes persisted in `localStorage` (`taskflow-theme`), respecting `prefers-reduced-motion`.
+| Category | Implemented Capabilities |
+| --- | --- |
+| **Authentication & Security** | Registration, login, logout, `bcrypt` password hashing, `HttpOnly` MongoDB sessions, CSRF tokens, trusted-origin checks, and Redis-backed rate limiting |
+| **Task Management** | Create, read, update, and delete owner-scoped tasks with `title`, `description`, `status`, `priority`, and `dueDate` |
+| **Search & Filtering** | Server-side search, status/priority filters, bounded pagination (`Load more tasks`), and overdue task detection |
+| **Dashboard Experience** | Animated summary counters, completion ring, priority breakdown chart, and productivity banner |
+| **Light & Dark Themes** | Dedicated Light (soft lavender) and Dark (deep navy/neon) themes persisted in `localStorage` (`taskflow-theme`) with `prefers-reduced-motion` support |
+| **Responsive Interface** | Tested across `320px`, `375px`, `390px`, `768px`, and `1280px` viewports with zero horizontal overflow |
 
-## Technologies & Dependencies
+---
+
+## Technology Stack
 
 - **Frontend**: React 19, Vite 8, React Router 7, Axios, Lucide React, CSS
 - **Backend**: Node.js, Express 5, Mongoose 9, `express-session`, `connect-mongo`, `bcrypt`, `cors`, `express-rate-limit`, `rate-limit-redis`, `redis`
-- **Testing**: Node.js `node --test` (backend), Vitest + Testing Library (frontend), Playwright + `@axe-core/playwright` (E2E & WCAG AA)
+- **Database & Cache**: MongoDB Atlas, Upstash Redis (`rediss://`)
+- **Testing & QA**: Node.js `node --test`, Vitest, Testing Library, Playwright, `@axe-core/playwright`, ESLint
+- **Deployment**: Vercel (Frontend), Render Free Web Service (Backend)
 
-## Architecture & Folder Structure
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["React 19 Frontend\n(Vercel)"] -->|"HTTPS + Cookies + CSRF\nAxios (/api/auth, /api/tasks)"| B["Express 5 API\n(Render)"]
+    B -->|"Mongoose 9 + connect-mongo"| C[("MongoDB Atlas\nTasks, Users & Sessions")]
+    B -->|"rate-limit-redis (TLS)"| D[("Upstash Redis\nAuth Rate Limiting")]
+```
+
+---
+
+## Project Structure
 
 ```text
 TaskFlow/
@@ -47,26 +108,29 @@ TaskFlow/
 │   │   └── utils/       # Date & overdue helpers
 │   ├── vercel.json      # Vercel SPA rewrite
 │   └── .env.example
-├── docs/screenshots/    # Captured application screenshots
-├── screenshots/         # Assessment screenshots directory
+├── screenshots/         # Genuine application screenshots
 ├── render.yaml          # Render Free Web Service blueprint
 ├── README.md
 ├── TESTING.md
 ├── AI_USAGE.md
 ├── API_DOCUMENTATION.md
-└── PROJECT_REPORT.md
+├── PROJECT_REPORT.md
+└── ASSESSMENT.md
 ```
 
-## Setup & Installation
+---
 
-### Requirements
-- Node.js (verified on Node.js 24.19.0) and npm
-- MongoDB Atlas cluster (or local MongoDB for development)
-- Redis (Upstash `rediss://...` for production; local Docker `redis:7-alpine` for Redis integration tests)
+## Installation & Setup
 
-### Backend Setup
+### 1. Clone the repository
 ```powershell
-Set-Location F:\TaskFlow\backend
+git clone https://github.com/ashirbad003/TaskFlow-Smart-Task-Management.git
+Set-Location TaskFlow
+```
+
+### 2. Backend setup
+```powershell
+Set-Location backend
 npm install
 Copy-Item .env.example .env
 ```
@@ -83,13 +147,13 @@ Run backend:
 npm run dev
 ```
 
-### Frontend Setup
+### 3. Frontend setup
 ```powershell
-Set-Location F:\TaskFlow\frontend
+Set-Location ..\frontend
 npm install
 Copy-Item .env.example .env
 ```
-Configure `frontend/.env` if targeting a non-default API:
+Optional `frontend/.env` for non-default API URL:
 - `VITE_TASKS_API_URL=http://localhost:5000/api/tasks`
 
 Run frontend:
@@ -97,46 +161,66 @@ Run frontend:
 npm run dev
 ```
 
+---
+
+## Mobile Responsive View
+
+<div align="center">
+  <img src="screenshots/mobile-responsive.png" alt="TaskFlow Mobile Responsive" width="320" />
+</div>
+
+---
+
 ## API Overview
 
-See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for full request/response details.
+See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for complete request/response schemas and status codes.
 - `GET /` — Health check
 - `/api/auth/*` — `GET /csrf`, `POST /register`, `POST /login`, `POST /logout`, `GET /me`
 - `/api/tasks/*` — `GET /`, `GET /stats`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`
 
-## Testing
+---
 
-See [TESTING.md](TESTING.md) for full results.
-```powershell
-npm --prefix backend test
-npm --prefix frontend run lint
-npm --prefix frontend test -- --run
-npm --prefix frontend run build
-```
+## Testing & Quality
 
-## Screenshots
+| Suite | Command | Result |
+| --- | --- | --- |
+| **Backend + Live Redis** | `npm --prefix backend test` | **27/27 PASS** (with `REDIS_TEST_URL`) |
+| **Frontend Unit Tests** | `npm --prefix frontend test -- --run` | **6/6 PASS** |
+| **Frontend Lint & Build** | `npm --prefix frontend run lint` & `build` | **PASS** (`0` errors) |
+| **Playwright E2E & WCAG AA** | `npx playwright test` | **4/4 PASS** |
+| **Security Audits** | `npm audit` (backend & frontend) | **0 vulnerabilities** |
 
-### Desktop Dashboard
-![TaskFlow Dashboard](docs/screenshots/dashboard.png)
+See [TESTING.md](TESTING.md) for full details.
 
-### All Tasks
-![TaskFlow All Tasks](docs/screenshots/all-tasks.png)
+---
 
-### Create Task Modal
-![TaskFlow Create Task Modal](docs/screenshots/create-task-modal.png)
+## AI-Assisted Development
 
-### Search & Filters
-![TaskFlow Search and Filters](docs/screenshots/search-and-filters.png)
+Developed in **Visual Studio Code** with **CodeZero** assistance for code review, debugging, UI/UX refinements, and test verification. CodeZero is not claimed to be the official Code0 extension; see [AI_USAGE.md](AI_USAGE.md) and [ASSESSMENT.md](ASSESSMENT.md).
 
-### Mobile Responsive View
-![TaskFlow Mobile Responsive](docs/screenshots/mobile-responsive.png)
+---
 
-## Deployment
+## Documentation
 
-- **Frontend**: Deployed on Vercel (`frontend/vercel.json` handles SPA routing; `VITE_TASKS_API_URL` points to `https://taskflow-backend-sz3e.onrender.com/api/tasks`).
-- **Backend**: Deployed on Render Free Web Service (`render.yaml` with `plan: free` and `healthCheckPath: /`).
+- [TESTING.md](TESTING.md) — Complete test results and verification logs
+- [AI_USAGE.md](AI_USAGE.md) — AI-assisted development disclosure
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — REST API endpoints and error formats
+- [PROJECT_REPORT.md](PROJECT_REPORT.md) — Technical project report
+- [ASSESSMENT.md](ASSESSMENT.md) — Internship assessment activity log
 
-## Known Limitations & AI Development Experience
+---
+
+## Known Limitations
 
 - Render Free Web Services spin down after inactivity, causing 30–50+ second cold starts (mitigated in `frontend/src/api/tasks.js` with a `60000ms` timeout and an in-app **Try again** button).
-- Developed in **Visual Studio Code** with **CodeZero** assistance for code review, debugging, UI/UX refinements, and test verification; see [AI_USAGE.md](AI_USAGE.md) and [ASSESSMENT.md](ASSESSMENT.md).
+- Full live end-to-end production flow on Vercel + Render should be verified in the browser after each deployment.
+
+---
+
+<div align="center">
+
+Built with dedication as a MERN Stack development project.
+
+**Developer: Ashirbad Pattnaik**
+
+</div>
