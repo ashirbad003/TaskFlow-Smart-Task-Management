@@ -1,165 +1,118 @@
-# TaskFlow
+# TaskFlow – Smart Task Management
 
-TaskFlow is a full-stack task management application for organizing work by status, priority, and due date. Users sign in to a private workspace; the React dashboard reads and writes owner-scoped tasks through an Express API backed by MongoDB Atlas.
+TaskFlow is a full-stack MERN (MongoDB, Express, React, Node.js) task management application with session-based authentication, Redis-backed rate limiting, owner-scoped task CRUD, search, filtering, pagination, and a responsive Light/Dark SaaS UI.
+
+- **GitHub Repository**: https://github.com/ashirbad003/TaskFlow-Smart-Task-Management
+- **Live Frontend (Vercel)**: https://task-flow-smart-task-management-chi.vercel.app
+- **Live Backend (Render)**: https://taskflow-backend-sz3e.onrender.com
+
+## Problem Statement & Solution
+
+**Problem**: Teams and individuals need a secure, responsive workspace to track tasks by status, priority, and due date without exposing data across user accounts or suffering from unvalidated inputs.
+
+**Solution**: TaskFlow pairs a React 19 + Vite frontend with an Express 5 MVC backend backed by MongoDB Atlas for persistent tasks/sessions and Upstash Redis for atomic authentication rate limiting.
 
 ## Features
 
-- Whole-collection overview metrics for total, pending, completed, priority, and overdue tasks.
-- Create, edit, and delete tasks with title, description, status, priority, and due date.
-- Server-side search across task titles and descriptions, status/priority filters, and bounded paginated task reads.
-- Responsive dashboard, loading and retry states, validation feedback, and API error handling.
-- Email registration and login with bcrypt-hashed passwords and MongoDB-backed HttpOnly sessions.
-- Per-user task ownership, CSRF protection for cookie-authenticated mutations, and shared Redis/Valkey-backed production authentication throttling.
-- MongoDB persistence through Mongoose. The frontend does not use mock tasks as its data source.
+- **Authentication & Sessions**: User registration, login, logout, `bcrypt` password hashing, `HttpOnly` session cookies stored in MongoDB, and CSRF + trusted-origin protection.
+- **Task CRUD**: Create, read, update, and delete owner-scoped tasks with `title`, `description`, `status` (`Pending`, `In Progress`, `Completed`), `priority` (`Low`, `Medium`, `High`), and `dueDate`.
+- **Search, Filter & Pagination**: Server-side search, status/priority filtering, and bounded pagination (`Load more tasks`), plus overdue task detection.
+- **Dashboard & Analytics**: Animated summary cards, completion ring, priority breakdown chart, and productivity banner.
+- **Light & Dark Mode**: Dedicated Light (soft lavender) and Dark (deep navy/neon) themes persisted in `localStorage` (`taskflow-theme`), respecting `prefers-reduced-motion`.
 
-## Technology
+## Technologies & Dependencies
 
-React 19, Vite 8, React Router, Axios, Lucide React, Node.js, Express 5, MongoDB, Mongoose, Redis/Valkey, and CSS. Tests use Node's test runner, Vitest, Playwright, and axe-core. The build was verified with Node.js 24.19.0.
+- **Frontend**: React 19, Vite 8, React Router 7, Axios, Lucide React, CSS
+- **Backend**: Node.js, Express 5, Mongoose 9, `express-session`, `connect-mongo`, `bcrypt`, `cors`, `express-rate-limit`, `rate-limit-redis`, `redis`
+- **Testing**: Node.js `node --test` (backend), Vitest + Testing Library (frontend), Playwright + `@axe-core/playwright` (E2E & WCAG AA)
 
-## Architecture
-
-The frontend uses a credentialed Axios API module and reusable authentication, navigation, metrics, task-list, and task-form components. Task search/status/priority filters run on the server before pagination; dashboard metrics use a separate owner-scoped aggregation over the full collection. The backend follows MVC boundaries: routes apply authentication/CSRF middleware, controllers validate requests and call owner-scoped Mongoose models, and centralized middleware formats errors. The server connects to MongoDB before it begins listening; sessions use MongoDB, and production authentication throttling requires a shared TLS Redis/Valkey store.
+## Architecture & Folder Structure
 
 ```text
 TaskFlow/
-|-- .gitignore
-|-- README.md
-|-- ASSESSMENT.md
-|-- docs/
-|   `-- API.md
-|-- submission/
-|   |-- PROJECT-REPORT.md
-|   |-- ABSTRACT.md
-|   |-- TESTING-AND-SECURITY.md
-|   |-- VIVA-QUESTIONS.md
-|   `-- PRESENTATION.pptx
-|-- backend/
-|   |-- config/db.js
-|   |-- controllers/authController.js
-|   |-- controllers/taskController.js
-|   |-- middleware/authRateLimit.js
-|   |-- middleware/csrfProtection.js
-|   |-- middleware/errorHandler.js
-|   |-- middleware/requireAuth.js
-|   |-- models/User.js
-|   |-- models/Task.js
-|   |-- routes/authRoutes.js
-|   |-- routes/taskRoutes.js
-|   |-- test/tasks.test.js
-|   |-- test/authRateLimit.test.js
-|   |-- test/mongoSessions.test.js
-|   |-- .env.example
-|   `-- server.js
-`-- frontend/
-    |-- src/api/tasks.js
-    |-- src/components/
-    |-- src/utils/taskDates.js
-    |-- e2e/taskflow.spec.js
-    |-- playwright.config.js
-    |-- .env.example
-    `-- src/main.jsx
+├── backend/
+│   ├── config/          # MongoDB connection & production URI validation
+│   ├── controllers/     # Auth & Task request handlers
+│   ├── middleware/      # Auth, CSRF, rate limiting, error handling
+│   ├── models/          # Mongoose User & Task schemas
+│   ├── routes/          # /api/auth and /api/tasks routes
+│   ├── test/            # Backend unit & Redis integration tests
+│   ├── server.js        # Express app & startup sequence
+│   └── .env.example
+├── frontend/
+│   ├── e2e/             # Playwright E2E & accessibility specs
+│   ├── src/
+│   │   ├── api/         # Axios client, CSRF, auth & task APIs
+│   │   ├── components/  # UI components, 3D SVG illustrations, ThemeToggle
+│   │   └── utils/       # Date & overdue helpers
+│   ├── vercel.json      # Vercel SPA rewrite
+│   └── .env.example
+├── docs/screenshots/    # Captured application screenshots
+├── screenshots/         # Assessment screenshots directory
+├── render.yaml          # Render Free Web Service blueprint
+├── README.md
+├── TESTING.md
+├── AI_USAGE.md
+├── API_DOCUMENTATION.md
+└── PROJECT_REPORT.md
 ```
 
-## Requirements
+## Setup & Installation
 
-- Node.js 24.19.0 was used for the verified build; use a Node.js release supported by the installed Vite version.
-- npm.
-- A running MongoDB Atlas cluster, a database user, and an IP allowed in Atlas Network Access for live persistence.
-- Production: a Redis/Valkey service reachable over TLS, an independent rate-limit key secret, and the exact trusted proxy CIDRs.
+### Requirements
+- Node.js (verified on Node.js 24.19.0) and npm
+- MongoDB Atlas cluster (or local MongoDB for development)
+- Redis (Upstash `rediss://...` for production; local Docker `redis:7-alpine` for Redis integration tests)
 
-## Environment setup
-
-The backend reads `backend/.env` explicitly, independent of the current working directory. Start with the safe example:
-
-```powershell
-Copy-Item backend/.env.example backend/.env
-```
-
-Set these values in `backend/.env`:
-
-```dotenv
-PORT=5000
-CLIENT_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-SESSION_SECRET=<at-least-32-random-bytes>
-SESSION_COOKIE_SAME_SITE=lax
-MONGODB_URI=<your-private-atlas-connection-string>
-REDIS_URL=rediss://<username>:<password>@<redis-host>:<port>
-RATE_LIMIT_KEY_SECRET=<independent-random-secret-at-least-32-bytes>
-TRUSTED_PROXY_CIDRS=<exact-proxy-ip-addresses-or-cidrs>
-```
-
-Obtain the URI from Atlas **Cluster0 → Connect → Drivers → Node.js**. Replace the username, password, cluster host, and database placeholders. URL-encode special characters in the password. Never commit or share `backend/.env`; the repository ignore rules exclude it. Do not put database credentials in frontend variables.
-
-Generate a session secret locally and put it only in `backend/.env`:
-
-```powershell
-node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-```
-
-In production, `SESSION_SECRET` and `RATE_LIMIT_KEY_SECRET` must each be at least 32 bytes and must be different independent secrets; `CLIENT_ORIGINS` must contain exact HTTPS frontend origins; `REDIS_URL` must use `rediss://`; `MONGODB_URI` must use `mongodb+srv://` or explicitly enable validated TLS; and `TRUSTED_PROXY_CIDRS` must identify only the real proxy addresses/ranges. MongoDB TLS-disabling and invalid-certificate options are rejected. Startup fails closed if required configuration or Redis is unavailable. Shared auth limits are 10 attempts per IP per 15 minutes, 10 login attempts per normalized account per 15 minutes, and 3 registrations per normalized account per hour. `SESSION_COOKIE_SAME_SITE=lax` is recommended for same-site deployments; cross-site deployments require HTTPS and `none`, plus an exact CORS origin. Cookies are HttpOnly and Secure in production. Unsafe cookie-authenticated requests require the current CSRF token from `GET /api/auth/csrf` in the `X-CSRF-Token` header. Local development uses a process-local auth limiter; it is not suitable for multi-instance deployment.
-
-For local development, the frontend API default points to `http://localhost:5000/api/tasks`. In production, the default is the same-origin `/api/tasks` endpoint; route that path to the backend or set `VITE_TASKS_API_URL` to the backend's public task API URL at build time. Copy `frontend/.env.example` to `frontend/.env` to override the local default. Vite variables are public client configuration and must never contain secrets.
-
-Atlas also requires the cluster to be resumed, a database user to exist, and the backend's egress IP to be allowed under **Security → Network Access**. Keep the allowed IP list narrow; do not use `0.0.0.0/0`.
-
-### Accounts and existing tasks
-
-Create an account from the TaskFlow sign-in screen; the account is automatically signed in after registration. Passwords are hashed with bcrypt and are never returned by the API. Task endpoints require a valid session and return or mutate only that user's tasks.
-
-Tasks that existed before owner scoping and have no `owner` value are deliberately not visible through the authenticated API. No automatic migration or reassignment is performed. If retention is required, first take and verify a restorable backup; generate a read-only inventory of ownerless task IDs and counts; build a reviewed, explicit task-ID-to-account-ID mapping from authoritative records (never infer owners from email, task text, or creation dates); and run a dry-run that checks every task/user reference, duplicate mapping, and expected record count. Have the mapping and dry-run report approved before applying only the explicit owner updates. Verify before/after counts and sample the intended owners, keep the backup through a defined rollback window, and stop if any record is ambiguous. No migration is included or run by this project.
-
-## Run locally
-
-Install each package set once:
-
+### Backend Setup
 ```powershell
 Set-Location F:\TaskFlow\backend
 npm install
+Copy-Item .env.example .env
+```
+Configure `backend/.env` (never commit `.env`):
+- `PORT=5000`
+- `MONGODB_URI=<your-mongodb-atlas-uri>`
+- `CLIENT_ORIGINS=http://localhost:5173,http://127.0.0.1:5173`
+- `SESSION_SECRET=<32+-byte-random-secret>`
+- `RATE_LIMIT_KEY_SECRET=<32+-byte-independent-random-secret>`
+- Production-only: `NODE_ENV=production`, `REDIS_URL=<upstash-rediss-uri>`, `TRUSTED_PROXY_CIDRS=10.0.0.0/8,172.16.0.0/12,127.0.0.0/8`, `SESSION_COOKIE_SAME_SITE=none`
 
+Run backend:
+```powershell
+npm run dev
+```
+
+### Frontend Setup
+```powershell
 Set-Location F:\TaskFlow\frontend
 npm install
+Copy-Item .env.example .env
 ```
+Configure `frontend/.env` if targeting a non-default API:
+- `VITE_TASKS_API_URL=http://localhost:5000/api/tasks`
 
-Start the backend in one terminal after configuring `backend/.env`:
-
+Run frontend:
 ```powershell
-Set-Location F:\TaskFlow\backend
 npm run dev
 ```
 
-A successful startup logs `MongoDB connected.` and then the API listening port. If the URI is absent or invalid, startup exits without serving requests.
+## API Overview
 
-Start the frontend in another terminal:
-
-```powershell
-Set-Location F:\TaskFlow\frontend
-npm run dev
-```
-
-Open the Vite URL (normally `http://localhost:5173`). The browser must use an origin listed in `CLIENT_ORIGINS`. The default list allows localhost and 127.0.0.1 on port 5173.
-
-## API
-
-See [docs/API.md](docs/API.md) for routes, request fields, response envelopes, and status codes. The API base URL is `http://localhost:5000`; task routes use `/api/tasks`.
-
-The college submission deliverables are indexed in [submission/README.md](submission/README.md).
+See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for full request/response details.
+- `GET /` — Health check
+- `/api/auth/*` — `GET /csrf`, `POST /register`, `POST /login`, `POST /logout`, `GET /me`
+- `/api/tasks/*` — `GET /`, `GET /stats`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`
 
 ## Testing
 
+See [TESTING.md](TESTING.md) for full results.
 ```powershell
 npm --prefix backend test
-npm --prefix frontend test
-npm --prefix frontend run test:e2e
 npm --prefix frontend run lint
+npm --prefix frontend test -- --run
 npm --prefix frontend run build
-npm --prefix backend audit
-npm --prefix frontend audit
-git diff --check
 ```
-
-Backend unit tests isolate task/user behavior; a separate in-memory MongoDB integration test verifies session persistence across recreated app/store instances and real owner-scoped pagination/statistics without Atlas. Redis integration tests require `REDIS_TEST_URL` pointing to an isolated disposable Redis/Valkey service; without it, that suite reports that it did not run. Playwright and axe-core exercise authentication, task CRUD, search/filter, pagination beyond 100 tasks, accessible dialog behavior, and responsive widths against a local mocked API, not a live database. These checks do not prove Atlas connectivity, production Redis/TLS/proxy configuration, or deployed cookie behavior.
-
-Verification on 2026-12-24: backend test results, frontend unit tests, Playwright/accessibility tests, lint, production build, and dependency audits are recorded in [ASSESSMENT.md](ASSESSMENT.md). The MongoDB session integration uses an isolated in-memory server; real Redis integration requires an isolated Redis service and is not reported as passed when unavailable. Production MongoDB configuration rejects plaintext and insecure TLS options. The backend's development-only `nodemon` version was pinned to a release without the reported `minimatch` advisories. No live Atlas or production Redis checks are claimed. The independent security review found no other confirmed issues; duplicate registration still returns a distinct `409`, which is a low-severity account-enumeration risk. Deployment and hosted configuration remain unverified until real hosting/database credentials are authorized and available.
 
 ## Screenshots
 
@@ -178,11 +131,12 @@ Verification on 2026-12-24: backend test results, frontend unit tests, Playwrigh
 ### Mobile Responsive View
 ![TaskFlow Mobile Responsive](docs/screenshots/mobile-responsive.png)
 
-## Assessment activity evidence
+## Deployment
 
-The Code0 activity requirement and three user-reported activity entries are recorded in [ASSESSMENT.md](ASSESSMENT.md). Native CodeZero evidence was not recovered, so those activities are not independently verified.
+- **Frontend**: Deployed on Vercel (`frontend/vercel.json` handles SPA routing; `VITE_TASKS_API_URL` points to `https://taskflow-backend-sz3e.onrender.com/api/tasks`).
+- **Backend**: Deployed on Render Free Web Service (`render.yaml` with `plan: free` and `healthCheckPath: /`).
 
-## Future enhancements
+## Known Limitations
 
-- Add deployment-specific monitoring and operational health checks.
-- If legacy data must be retained, perform a separately approved backup-first explicit owner mapping; never auto-assign.
+- Render Free Web Services spin down after inactivity, causing 30–50+ second cold starts (mitigated in `frontend/src/api/tasks.js` with a `60000ms` timeout and an in-app **Try again** button).
+- Code0 VS Code Extension usage is not verified by automated tooling; see [AI_USAGE.md](AI_USAGE.md).
