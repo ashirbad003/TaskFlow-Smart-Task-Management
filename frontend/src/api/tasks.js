@@ -8,7 +8,7 @@ const tasksBaseUrl = import.meta.env.VITE_TASKS_API_URL || (
 const apiBaseUrl = tasksBaseUrl.replace(/\/tasks\/?$/, '').replace(/\/$/, '')
 const apiClient = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 12000,
+  timeout: 60000,
   withCredentials: true,
   headers: { Accept: 'application/json' },
 })

@@ -317,6 +317,7 @@ function App() {
   const [user, setUser] = useState(null)
   const [authStatus, setAuthStatus] = useState('loading')
   const [authError, setAuthError] = useState('')
+  const [authRetryKey, setAuthRetryKey] = useState(0)
   const [theme, setTheme] = useState(getInitialTheme)
   const toggleTheme = useCallback(() => {
     setTheme((currentTheme) => currentTheme === 'dark' ? 'light' : 'dark')
@@ -359,7 +360,7 @@ function App() {
       })
 
     return () => { active = false }
-  }, [])
+  }, [authRetryKey])
 
   useEffect(() => {
     const handleUnauthorized = () => {
@@ -399,7 +400,11 @@ function App() {
           <span className="eyebrow">CONNECTION ISSUE</span>
           <h1>TaskFlow is unavailable</h1>
           <p className="form-error">{authError}</p>
-          <button className="secondary-button" type="button" onClick={() => window.location.reload()}>Try again</button>
+          <button className="secondary-button" type="button" onClick={() => {
+            setAuthError('')
+            setAuthStatus('loading')
+            setAuthRetryKey((key) => key + 1)
+          }}>Try again</button>
         </section>
       </main>
     )
