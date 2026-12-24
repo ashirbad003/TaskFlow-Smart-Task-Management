@@ -1,7 +1,7 @@
-import { Check, LayoutDashboard, ListChecks } from 'lucide-react'
+import { Check, LayoutDashboard, ListChecks, LogOut } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
-export default function Sidebar() {
+export default function Sidebar({ user, onLogout }) {
   return (
     <aside className="sidebar">
       <NavLink className="brand" to="/" aria-label="TaskFlow dashboard">
@@ -25,9 +25,11 @@ export default function Sidebar() {
         <span className="workspace-avatar">T</span>
         <span className="workspace-copy">
           <strong>TaskFlow</strong>
-          <span>Personal workspace</span>
+          <span>{user.email}</span>
         </span>
-        <span className="workspace-presence" aria-label="Workspace active" />
+        <button className="icon-button" type="button" onClick={onLogout} aria-label="Sign out" title="Sign out">
+          <LogOut size={16} />
+        </button>
       </div>
     </aside>
   )

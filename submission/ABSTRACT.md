@@ -1,0 +1,7 @@
+# Abstract
+
+TaskFlow is a web-based task management system that helps an individual organize work by status, priority, and due date. The application uses a React client and an Express.js REST API. MongoDB stores account, task, and session data through Mongoose and a MongoDB-backed session store. Users register and sign in with email and password; passwords are hashed with bcrypt, and the API returns only public account data.
+
+The authenticated workspace supports task creation, reading, updating, and deletion, together with search, status and priority filters, bounded pagination, and dashboard statistics calculated across the user's complete task collection. Each task operation is scoped to the signed-in owner. Cookie-authenticated mutations require an Origin allowlist check and a session-bound CSRF token. Production configuration requires secure MongoDB and Redis connections, strong independent secrets, exact HTTPS frontend origins, and explicitly trusted proxy ranges.
+
+The project is tested with Node's test runner, Vitest, Playwright, and axe-core. The recorded local verification includes 24 passing backend tests, 6 passing frontend unit tests, 3 passing browser/accessibility tests, a successful frontend lint and production build, and dependency audits with no reported vulnerabilities after a development dependency update. The real Redis integration suite was not run because no isolated Redis service or `REDIS_TEST_URL` was available; production hosting and live Atlas connectivity also remain unverified.

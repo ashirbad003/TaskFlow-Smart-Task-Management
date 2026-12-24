@@ -1,69 +1,107 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, Check, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowRight, Check, LogOut, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { tasksApi } from './api/tasks'
+import { authApi, tasksApi } from './api/tasks'
 import Sidebar from './components/Sidebar'
 import StatsGrid from './components/StatsGrid'
 import DashboardInsights from './components/DashboardInsights'
 import TaskFormModal from './components/TaskFormModal'
 import TaskList from './components/TaskList'
 import Footer from './components/Footer'
+import AuthForm from './components/AuthForm'
 import './App.css'
 
-function Workspace() {
+function Workspace({ user, onLogout, onUnauthenticated }) {
   const location = useLocation()
   const tasksPage = location.pathname === '/tasks'
   const [tasks, setTasks] = useState([])
+  const [pagination, setPagination] = useState({ page: 1, limit: 100, total: 0, pages: 0 })
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [loadMoreError, setLoadMoreError] = useState('')
+  const [summary, setSummary] = useState(null)
+  const [summaryError, setSummaryError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All statuses')
   const [priorityFilter, setPriorityFilter] = useState('All priorities')
+  const [page, setPage] = useState(1)
+  const [loadMoreRetryKey, setLoadMoreRetryKey] = useState(0)
   const [editor, setEditor] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
   const [notice, setNotice] = useState(null)
 
   useEffect(() => {
     let active = true
-    tasksApi.list()
-      .then((items) => {
-        if (active) setTasks(items)
+    const requestPage = page === 1
+    tasksApi.list({
+      page,
+      search: search.trim(),
+      status: statusFilter === 'All statuses' ? undefined : statusFilter,
+      priority: priorityFilter === 'All priorities' ? undefined : priorityFilter,
+    })
+      .then(({ items, pagination: resultPagination }) => {
+        if (active) {
+          setTasks((current) => requestPage
+            ? items
+            : [...current, ...items.filter((item) => !current.some((existing) => (existing._id || existing.id) === (item._id || item.id)))])
+          setPagination(resultPagination)
+        }
       })
       .catch((error) => {
-        if (active) setLoadError(error.message)
+        if (active) {
+          if (requestPage) setLoadError(error.message)
+          else setLoadMoreError(error.message)
+          if (error.status === 401) onUnauthenticated()
+        }
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
       })
 
     return () => { active = false }
-  }, [reloadKey])
+  }, [loadMoreRetryKey, page, priorityFilter, reloadKey, onUnauthenticated, search, statusFilter])
 
-  const normalizedSearch = search.trim().toLowerCase()
-  const filteredTasks = tasks.filter((task) => {
-    const matchesSearch = !normalizedSearch
-      || `${task.title || ''} ${task.description || ''}`.toLowerCase().includes(normalizedSearch)
-    const matchesStatus = statusFilter === 'All statuses' || task.status === statusFilter
-    const matchesPriority = priorityFilter === 'All priorities' || task.priority === priorityFilter
-    return matchesSearch && matchesStatus && matchesPriority
-  })
-  const visibleTasks = tasksPage ? filteredTasks : filteredTasks.slice(0, 5)
-  const hasFilters = Boolean(normalizedSearch || statusFilter !== 'All statuses' || priorityFilter !== 'All priorities')
+  useEffect(() => {
+    let active = true
+    tasksApi.stats()
+      .then((stats) => {
+        if (active) {
+          setSummary(stats)
+          setSummaryError(false)
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setSummaryError(true)
+          if (error.status === 401) onUnauthenticated()
+        }
+      })
+    return () => { active = false }
+  }, [reloadKey, onUnauthenticated])
+
+  const hasFilters = Boolean(search.trim() || statusFilter !== 'All statuses' || priorityFilter !== 'All priorities')
+  const visibleTasks = tasksPage ? tasks : tasks.slice(0, 5)
   const today = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   const saveTask = async (values) => {
     if (!editor) return
-    const savedTask = editor.task
-      ? await tasksApi.update(editor.task._id || editor.task.id, values)
-      : await tasksApi.create(values)
-
-    setTasks((current) => editor.task
-      ? current.map((task) => (task._id || task.id) === (savedTask._id || savedTask.id) ? savedTask : task)
-      : [savedTask, ...current])
+    if (editor.task) {
+      await tasksApi.update(editor.task._id || editor.task.id, values)
+    } else {
+      await tasksApi.create(values)
+    }
     setEditor(null)
+    setPage(1)
+    setLoading(true)
+    setLoadError('')
+    setReloadKey((key) => key + 1)
     setNotice({ type: 'success', text: editor.task ? 'Task updated.' : 'Task created.' })
   }
 
@@ -74,7 +112,10 @@ function Workspace() {
     setNotice(null)
     try {
       await tasksApi.remove(id)
-      setTasks((current) => current.filter((item) => (item._id || item.id) !== id))
+      setPage(1)
+      setLoading(true)
+      setLoadError('')
+      setReloadKey((key) => key + 1)
       setNotice({ type: 'success', text: 'Task deleted.' })
     } catch (error) {
       setNotice({ type: 'error', text: error.message })
@@ -87,11 +128,32 @@ function Workspace() {
     setSearch('')
     setStatusFilter('All statuses')
     setPriorityFilter('All priorities')
+    setPage(1)
+    setTasks([])
+    setLoading(true)
+    setLoadError('')
+    setLoadMoreError('')
+  }
+  const updateTaskQuery = (update) => {
+    update()
+    setPage(1)
+    setTasks([])
+    setLoading(true)
+    setLoadError('')
+    setLoadMoreError('')
+  }
+  const loadMore = () => {
+    if (!loadingMore && pagination.page < pagination.pages) {
+      setLoadingMore(true)
+      setLoadMoreError('')
+      setPage(pagination.page + 1)
+      setLoadMoreRetryKey((key) => key + 1)
+    }
   }
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar user={user} onLogout={onLogout} />
       <main className="main-shell">
         <header className="topbar">
           <div className="topbar-context">
@@ -101,11 +163,14 @@ function Workspace() {
           <div className="topbar-actions">
             <label className="search-box">
               <Search size={17} aria-hidden="true" />
-              <input aria-label="Search tasks" placeholder="Search tasks" value={search} onChange={(event) => setSearch(event.target.value)} />
-              {search && <button className="search-clear" type="button" onClick={() => setSearch('')} aria-label="Clear search"><X size={15} /></button>}
+              <input aria-label="Search tasks" placeholder="Search tasks" value={search} onChange={(event) => updateTaskQuery(() => setSearch(event.target.value))} />
+              {search && <button className="search-clear" type="button" onClick={() => updateTaskQuery(() => setSearch(''))} aria-label="Clear search"><X size={15} /></button>}
             </label>
             <button className="primary-button topbar-add" type="button" onClick={() => setEditor({ task: null })} aria-label="New task">
               <Plus size={17} strokeWidth={2.2} /><span>New task</span>
+            </button>
+            <button className="secondary-button signout-button" type="button" onClick={onLogout} aria-label={`Sign out ${user.email}`} title="Sign out">
+              <LogOut size={16} /><span>Sign out</span>
             </button>
           </div>
         </header>
@@ -130,8 +195,8 @@ function Workspace() {
 
           {!tasksPage && (
             <>
-              <StatsGrid tasks={tasks} loading={loading} error={Boolean(loadError)} />
-              <DashboardInsights tasks={tasks} loading={loading} error={Boolean(loadError)} />
+              <StatsGrid stats={summary} loading={loading} error={summaryError} />
+              <DashboardInsights stats={summary} loading={loading} error={summaryError} />
             </>
           )}
 
@@ -140,7 +205,7 @@ function Workspace() {
               <div>
                 <div className="section-title-line">
                   <h2 id="tasks-heading">{tasksPage ? 'Task list' : 'Recent tasks'}</h2>
-                  {!loading && <span className="result-count">{tasksPage ? filteredTasks.length : Math.min(filteredTasks.length, 5)}{tasksPage ? '' : ` of ${tasks.length}`}</span>}
+                  {!loading && <span className="result-count">{tasksPage ? `${tasks.length} of ${pagination.total}` : `${Math.min(tasks.length, 5)} of ${pagination.total}`}</span>}
                 </div>
                 <p>{tasksPage ? 'The details, priorities, and due dates that keep work moving.' : 'A quick look at what’s on your plate.'}</p>
               </div>
@@ -156,13 +221,13 @@ function Workspace() {
                 <span className="filter-label"><SlidersHorizontal size={15} />Filter by</span>
                 <label className="filter-select">
                   <span className="sr-only">Filter by status</span>
-                  <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                  <select value={statusFilter} onChange={(event) => updateTaskQuery(() => setStatusFilter(event.target.value))}>
                     <option>All statuses</option><option>Pending</option><option>In Progress</option><option>Completed</option>
                   </select>
                 </label>
                 <label className="filter-select">
                   <span className="sr-only">Filter by priority</span>
-                  <select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}>
+                  <select value={priorityFilter} onChange={(event) => updateTaskQuery(() => setPriorityFilter(event.target.value))}>
                     <option>All priorities</option><option>Low</option><option>Medium</option><option>High</option>
                   </select>
                 </label>
@@ -176,8 +241,16 @@ function Workspace() {
               onRetry={() => {
                 setLoadError('')
                 setLoading(true)
+                setPage(1)
                 setReloadKey((key) => key + 1)
               }}
+              loadingMore={loadingMore}
+              loadMoreError={loadMoreError}
+              onLoadMore={loadMore}
+              hasMore={tasksPage && pagination.page < pagination.pages}
+              loadedCount={tasks.length}
+              totalCount={pagination.total}
+              showPagination={tasksPage}
               onEdit={(task) => setEditor({ task })}
               onDelete={deleteTask}
               deletingId={deletingId}
@@ -194,10 +267,82 @@ function Workspace() {
 }
 
 function App() {
+  const [user, setUser] = useState(null)
+  const [authStatus, setAuthStatus] = useState('loading')
+  const [authError, setAuthError] = useState('')
+  const handleUnauthenticated = useCallback(() => {
+    setUser(null)
+    setAuthStatus('unauthenticated')
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    authApi.currentUser()
+      .then((currentUser) => {
+        if (active) {
+          setUser(currentUser)
+          setAuthStatus('authenticated')
+        }
+      })
+      .catch((error) => {
+        if (!active) return
+        if (error.status === 401) {
+          setUser(null)
+          setAuthStatus('unauthenticated')
+        } else {
+          setAuthError(error.message)
+          setAuthStatus('error')
+        }
+      })
+
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      handleUnauthenticated()
+    }
+    window.addEventListener('taskflow:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('taskflow:unauthorized', handleUnauthorized)
+  }, [handleUnauthenticated])
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout()
+      setUser(null)
+      setAuthStatus('unauthenticated')
+      setAuthError('')
+    } catch (error) {
+      setAuthError(error.message)
+    }
+  }
+
+  if (authStatus === 'loading') {
+    return <main className="auth-page" role="status">Checking your session…</main>
+  }
+  if (authStatus === 'error') {
+    return (
+      <main className="auth-page">
+        <section className="auth-card" role="alert">
+          <h1>TaskFlow is unavailable</h1>
+          <p className="form-error">{authError}</p>
+          <button className="secondary-button" type="button" onClick={() => window.location.reload()}>Try again</button>
+        </section>
+      </main>
+    )
+  }
+  if (!user) {
+    return <AuthForm onAuthenticated={(authenticatedUser) => {
+      setUser(authenticatedUser)
+      setAuthStatus('authenticated')
+      setAuthError('')
+    }} />
+  }
+
   return (
     <Routes>
-      <Route path="/" element={<Workspace />} />
-      <Route path="/tasks" element={<Workspace />} />
+      <Route path="/" element={<Workspace user={user} onLogout={handleLogout} onUnauthenticated={handleUnauthenticated} />} />
+      <Route path="/tasks" element={<Workspace user={user} onLogout={handleLogout} onUnauthenticated={handleUnauthenticated} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

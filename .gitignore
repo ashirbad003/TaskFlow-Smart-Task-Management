@@ -18,5 +18,6 @@ yarn-debug.log*
 pnpm-debug.log*
 coverage/
 .vite/
+.code0/
 .DS_Store
 Thumbs.db

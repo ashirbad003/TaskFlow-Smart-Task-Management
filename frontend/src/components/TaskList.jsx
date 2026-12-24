@@ -57,7 +57,10 @@ function TaskRow({ task, onEdit, onDelete, deleting }) {
   )
 }
 
-export default function TaskList({ tasks, loading, error, onRetry, onEdit, onDelete, deletingId, emptyTitle, emptyMessage }) {
+export default function TaskList({
+  tasks, loading, error, onRetry, onEdit, onDelete, deletingId, emptyTitle, emptyMessage,
+  loadingMore, loadMoreError, onLoadMore, hasMore, loadedCount, totalCount, showPagination,
+}) {
   if (loading) return <LoadingRows />
 
   if (error) {
@@ -94,6 +97,17 @@ export default function TaskList({ tasks, loading, error, onRetry, onEdit, onDel
           />
         </div>
       ))}
+      {loadMoreError && <p className="form-error" role="alert">{loadMoreError}</p>}
+      {showPagination && (
+        <div className="task-pagination">
+          <span aria-live="polite">Showing {loadedCount} of {totalCount}</span>
+          {hasMore && (
+            <button className="secondary-button" type="button" onClick={onLoadMore} disabled={loadingMore}>
+              {loadingMore ? 'Loading…' : 'Load more tasks'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

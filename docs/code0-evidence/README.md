@@ -34,3 +34,21 @@ An earlier documentation revision mentioned a local metadata record titled “Ne
 The CodeZero tools available during this pass did not expose prior chat transcripts, native session IDs, transcript export, or screenshot capture. CodeZero Help identifies the **Earlier** session rail as the UI location for prior chats, but that UI could not be operated through the available tools. The work-list query returned no work items; it is not a session-history result.
 
 No evidence files were created. These requested screenshot paths are unavailable: `activity-1-backend-review.png`, `activity-2-frontend-review.png`, and `activity-3-test-coverage-review.png`. The `screenshots/` directory contains only `.gitkeep`. The review outputs remain visible in this conversation but no export or stable native reference was recovered. Existing blocker records and the TaskFlow UI screenshots under `docs/screenshots/` are not substitutes.
+
+## Later implementation status — 2026-12-24
+
+After the three conversation-reported reviews, the working tree was updated with bcrypt account authentication, MongoDB-backed runtime sessions, owner-scoped task routes, CSRF/Origin enforcement, bounded pagination and stricter request validation. The historical activity notes above are preserved as records of the earlier reviews and findings; they are not rewritten to imply those safeguards existed at review time.
+
+At the earlier implementation checkpoint, the automated backend suite passed **18/18**. The consolidated verification below supersedes that checkpoint for current results. This is not a new CodeZero review activity and does not provide a native session ID, transcript export, or screenshot. Existing native evidence remains unrecovered; no screenshots or activity records were fabricated.
+
+## Consolidated verification — 2026-12-24
+
+The current approved implementation scope was exercised without accessing Atlas or production services:
+
+- Backend: **24 passing tests**, including a fresh in-memory MongoDB session-store restart test, owner-scoped pagination/statistics, and production MongoDB TLS validation. The shared Redis/Valkey integration suite did not run because `REDIS_TEST_URL` was not configured and no local Redis test service was available.
+- Frontend: **6 passing unit tests** and **3 passing Playwright/axe browser tests**. Browser coverage used a mocked API and included authentication/session workflows, task CRUD, server-side filter/pagination behavior beyond 100 tasks, accessible dialog/focus behavior, and responsive widths from 320px to 1280px.
+- Frontend lint/build and `git diff --check` passed.
+- Backend and frontend dependency audits report **0 vulnerabilities** after pinning the development-only `nodemon` dependency to a release without the reported `minimatch` advisory.
+- Independent security review confirmed production MongoDB TLS was not enforced; production now rejects plaintext URLs and TLS/certificate-validation bypass options. No other confirmed findings were reported. Duplicate registration still returns a distinct `409`, a low-severity account-enumeration risk.
+
+The in-memory MongoDB and mocked browser harnesses are not evidence of live Atlas CRUD, live Redis availability, production proxy configuration, or deployed session-cookie behavior. No Atlas/production database writes or legacy-task migration were performed. Existing activity notes, user screenshots, `.code0/`, and other untracked evidence were preserved; no screenshots or prior review evidence were fabricated.

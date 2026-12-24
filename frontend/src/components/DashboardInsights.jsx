@@ -1,15 +1,15 @@
 import { BarChart3, CheckCircle2 } from 'lucide-react'
 
-export default function DashboardInsights({ tasks, loading, error }) {
-  const total = tasks.length
-  const completed = tasks.filter((t) => t.status === 'Completed').length
-  const inProgress = tasks.filter((t) => t.status === 'In Progress').length
-  const pending = tasks.filter((t) => t.status === 'Pending').length
+export default function DashboardInsights({ stats, loading, error }) {
+  const total = stats?.total || 0
+  const completed = stats?.completed || 0
+  const inProgress = stats?.inProgress || 0
+  const pending = stats?.pending || 0
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0
 
-  const highCount = tasks.filter((t) => t.priority === 'High').length
-  const mediumCount = tasks.filter((t) => t.priority === 'Medium').length
-  const lowCount = tasks.filter((t) => t.priority === 'Low').length
+  const highCount = stats?.highPriority || 0
+  const mediumCount = stats?.mediumPriority || 0
+  const lowCount = stats?.lowPriority || 0
 
   const priorityRows = [
     { label: 'High priority', count: highCount, tone: 'high' },
