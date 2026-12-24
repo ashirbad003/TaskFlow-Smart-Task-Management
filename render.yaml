@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: taskflow-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_COOKIE_SAME_SITE
+        value: none
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: RATE_LIMIT_KEY_SECRET
+        sync: false
+      - key: CLIENT_ORIGINS
+        sync: false
+      - key: TRUSTED_PROXY_CIDRS
+        sync: false
