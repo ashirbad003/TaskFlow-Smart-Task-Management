@@ -136,7 +136,7 @@ npm --prefix frontend run build
 - **Frontend**: Deployed on Vercel (`frontend/vercel.json` handles SPA routing; `VITE_TASKS_API_URL` points to `https://taskflow-backend-sz3e.onrender.com/api/tasks`).
 - **Backend**: Deployed on Render Free Web Service (`render.yaml` with `plan: free` and `healthCheckPath: /`).
 
-## Known Limitations
+## Known Limitations & AI Development Experience
 
 - Render Free Web Services spin down after inactivity, causing 30–50+ second cold starts (mitigated in `frontend/src/api/tasks.js` with a `60000ms` timeout and an in-app **Try again** button).
-- Code0 VS Code Extension usage is not verified by automated tooling; see [AI_USAGE.md](AI_USAGE.md).
+- Developed in **Visual Studio Code** with **CodeZero** assistance for code review, debugging, UI/UX refinements, and test verification; see [AI_USAGE.md](AI_USAGE.md) and [ASSESSMENT.md](ASSESSMENT.md).
